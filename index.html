@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Jashpur Foodies - Delivery Partner</title>
+  
+  <!-- Tailwind CSS & FontAwesome -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Firebase SDK (v10 Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+  <style>
+    body { 
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent; 
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 antialiased min-h-screen pb-24">
+
+  <!-- ================= AUTH VIEW (LOGIN / REGISTER) ================= -->
+  <div id="authContainer" class="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4">
+    <div class="bg-slate-900 w-full max-w-md rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-800 max-h-[92vh] overflow-y-auto hide-scrollbar">
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 bg-gradient-to-tr from-amber-500 to-orange-600 rounded-2xl mx-auto flex items-center justify-center text-white text-2xl shadow-lg shadow-orange-600/30 mb-3">
+          <i class="fa-solid fa-motorcycle"></i>
+        </div>
+        <h2 class="text-2xl font-black text-white tracking-tight">Rider Partner</h2>
+        <p class="text-xs text-slate-400 mt-1 font-semibold uppercase tracking-wider">Jashpur Foodies Logistics</p>
+      </div>
+       <!-- Auth Tabs -->
+      <div class="flex bg-slate-800 p-1 rounded-xl mb-6 text-xs font-bold">
+        <button id="tabBtnLogin" onclick="toggleAuthTab('login')" class="flex-1 py-2.5 rounded-lg bg-orange-600 shadow text-white transition">Rider Login</button>
+        <button id="tabBtnSignup" onclick="toggleAuthTab('signup')" class="flex-1 py-2.5 rounded-lg text-slate-400 hover:text-white transition">New Rider Sign Up</button>
+      </div>
+
+      <div id="authAlert" class="hidden mb-4 p-3 bg-red-900/50 border border-red-700 text-red-200 text-xs rounded-xl flex items-center gap-2">
+        <i class="fa-solid fa-circle-exclamation text-red-400"></i>
+        <span id="authAlertMsg">Error details</span>
+      </div>
+       <!-- LOGIN FORM -->
+      <form id="riderLoginForm" class="space-y-4">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Email Address</label>
+          <input type="email" id="loginEmail" required placeholder="rider@hungerfood.com" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Password</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <button type="submit" class="w-full py-3.5 bg-orange-600 hover:bg-orange-500 text-white font-extrabold text-sm rounded-xl shadow-lg shadow-orange-600/30 transition flex items-center justify-center gap-2 mt-2">
+          <span>Start Shift & Sign In</span>
+          <i class="fa-solid fa-arrow-right text-xs"></i>
+        </button>
+      </form>
+      <!-- SIGN UP FORM (Saved to /deliveryPartners/{uid} with approved: false) -->
+      <form id="riderSignupForm" class="hidden space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Full Name</label>
+          <input type="text" id="regName" required placeholder="Rider Name" class="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Email Address</label>
+          <input type="email" id="regEmail" required placeholder="rider@hungerfood.com" class="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Phone Number</label>
+          <input type="tel" id="regPhone" required placeholder="+91 98765 00000" class="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Vehicle Details</label>
+          <input type="text" id="regVehicle" required placeholder="Honda Activa / Pulsar 150 (Plate No.)" class="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div>
+         <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Create Password</label>
+          <input type="password" id="regPassword" required placeholder="Minimum 6 characters" class="w-full px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <p class="text-[11px] text-amber-400/90 leading-tight">Note: New rider accounts require Admin approval before deliveries can be dispatched.</p>
+        <button type="submit" class="w-full py-3.5 bg-orange-600 hover:bg-orange-500 text-white font-extrabold text-sm rounded-xl shadow-lg shadow-orange-600/30 transition flex items-center justify-center gap-2 mt-2">
+          <span>Register as Delivery Boy</span>
+          <i class="fa-solid fa-check text-xs"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= TOP STATUS BAR ================= -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 py-3 sm:px-6">
+    <div class="max-w-2xl mx-auto flex items-center justify-between">
+      
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-orange-600 text-white flex items-center justify-center font-black text-sm shadow-md shadow-orange-600/30">
+          <i class="fa-solid fa-person-biking"></i>
+        </div>
+        <div>
+          <h1 id="topRiderName" class="font-extrabold text-white text-sm leading-none">Rider Partner</h1>
+          <p id="approvalBadge" class="text-[10px] font-bold text-amber-400 mt-1 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Pending Approval
+          </p>
+        </div>
+      </div>
+       <!-- Online / Offline Toggle Switch -->
+      <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-2xl border border-slate-700/80">
+        <span id="onlineStatusLabel" class="text-xs font-bold text-slate-400">OFFLINE</span>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input type="checkbox" id="toggleOnline" class="sr-only peer" onchange="toggleOnlineStatus(this.checked)" />
+          <div class="w-10 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+        </label>
+      </div>
+      <button id="enableOrderAlertsBtn" onclick="enableOrderAlerts()" class="ml-2 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[10px] font-bold">
+        <i class="fa-solid fa-bell mr-1"></i> Alerts
+      </button>
+
+    </div>
+  </header>
+
+  <!-- ================= PENDING APPROVAL WARNING BANNER ================= -->
+  <div id="unapprovedWarning" class="hidden max-w-2xl mx-auto mt-4 px-4">
+    <div class="bg-amber-950/70 border border-amber-600/60 rounded-2xl p-4 text-amber-200 text-xs flex items-start gap-3 shadow-lg">
+      <i class="fa-solid fa-triangle-exclamation text-amber-400 text-base mt-0.5"></i>
+      <div>
+        <h4 class="font-bold text-amber-300 text-sm">Account Awaiting Approval</h4>
+        <p class="mt-0.5 text-amber-200/90 leading-relaxed">Your profile is submitted to Jashpur Foodies Admin. You will begin receiving order delivery alerts as soon as your account is approved.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN CONTENT WRAPPER ================= -->
+  <main class="max-w-2xl mx-auto px-4 py-4 space-y-5">
+
+    <!-- ================= VIEW: ACTIVE DELIVERIES ================= -->
+    <section id="viewOrders" class="space-y-4">
+     <!-- Metrics Bar -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Active Deliveries</span>
+          <h3 id="statActiveCount" class="text-2xl font-black text-white">0</h3>
+        </div>
+        <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">COD in Hand</span>
+          <h3 id="statCodInHand" class="text-2xl font-black text-emerald-400">₹0</h3>
+        </div>
+      </div>
+
+      <!-- Section Title -->
+      <div class="flex items-center justify-between pt-1">
+        <h3 class="font-extrabold text-base text-white flex items-center gap-2">
+          <span>Assigned Deliveries</span>
+          <span id="ordersCountBadge" class="px-2 py-0.5 rounded-full bg-orange-600/30 text-orange-400 border border-orange-500/30 text-xs font-black">0</span>
+        </h3>
+        <button onclick="loadAssignedOrders()" class="text-xs font-bold text-orange-400 hover:text-orange-300 flex items-center gap-1">
+          <i class="fa-solid fa-rotate-right"></i> Refresh
+        </button>
+      </div>
+
+      <!-- Orders Feed -->
+      <div id="ordersFeed" class="space-y-4">
+        <!-- Rendered dynamically -->
+        <div class="py-16 text-center text-slate-500 text-xs bg-slate-800/40 rounded-3xl border border-slate-800">
+          <i class="fa-solid fa-motorcycle text-3xl mb-2 text-slate-700"></i>
+          <p>No assigned orders at the moment.<br>Stay online to receive delivery requests.</p>
+        </div>
+      </div>
+    </section>
+     <!-- ================= VIEW: EARNINGS & SUMMARY ================= -->
+    <section id="viewEarnings" class="hidden space-y-4">
+      <div>
+        <h3 class="font-extrabold text-lg text-white">Delivery & COD Summary</h3>
+        <p class="text-xs text-slate-400">Cash collected from completed COD orders</p>
+      </div>
+
+      <!-- Big Cash Card -->
+      <div class="bg-gradient-to-br from-emerald-900/60 to-slate-800 border border-emerald-500/30 rounded-3xl p-6 text-center shadow-xl">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">Total COD Cash Collected</span>
+        <h2 id="totalCodCollectedDisplay" class="text-4xl font-black text-emerald-400 mt-2">₹0</h2>
+        <p class="text-[11px] text-slate-300 mt-2">Cash on Delivery collected from customers to deposit with restaurant/office.</p>
+      </div>
+
+      <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 flex items-center justify-between">
+        <span class="text-sm font-semibold text-slate-300">Successfully Delivered</span>
+        <span id="totalDeliveredOrdersDisplay" class="text-lg font-black text-white">0 Orders</span>
+      </div>
+
+      <!-- Completed Deliveries List -->
+      <div class="space-y-3 pt-2">
+        <h4 class="font-bold text-sm text-slate-300">Delivery History</h4>
+        <div id="completedOrdersFeed" class="space-y-2">
+          <!-- Rendered dynamically -->
+          <p class="text-center py-6 text-xs text-slate-500">No completed deliveries yet.</p>
+        </div>
+      </div>
+    </section>
+    <!-- ================= VIEW: PROFILE ================= -->
+    <section id="viewProfile" class="hidden space-y-4">
+      <div>
+        <h3 class="font-extrabold text-lg text-white">Rider Account</h3>
+        <p class="text-xs text-slate-400">View and update your rider information</p>
+      </div>
+
+      <div class="bg-slate-800/90 rounded-3xl p-6 border border-slate-700/80 space-y-4 shadow-xl">
+        <form id="riderProfileForm" class="space-y-4">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Rider Name</label>
+            <input type="text" id="profileName" required class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Phone Number</label>
+            <input type="tel" id="profilePhone" required class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Vehicle & Number Plate</label>
+            <input type="text" id="profileVehicle" required class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-orange-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Rider Email (Read-only)</label>
+            <input type="email" id="profileEmail" disabled class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-500 cursor-not-allowed" />
+          </div>
+          <button type="submit" class="w-full py-3 bg-orange-600 hover:bg-orange-500 text-white font-extrabold text-sm rounded-xl shadow-lg shadow-orange-600/30 transition">
+            Save Profile Updates
+          </button>
+        </form>
+        <div class="pt-4 border-t border-slate-700/80 flex items-center justify-between">
+          <span class="text-xs text-slate-400">Shift status</span>
+          <button onclick="handleRiderLogout()" class="text-xs font-bold text-red-400 hover:text-red-300 flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-950/60 border border-red-800/60 transition">
+            <i class="fa-solid fa-right-from-bracket"></i> End Shift & Log Out
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= BOTTOM NAVIGATION BAR ================= -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 px-6 py-2 flex items-center justify-around max-w-2xl mx-auto">
+    <button onclick="switchTab('orders')" class="nav-btn active flex flex-col items-center gap-1 text-orange-500" id="navBtn-orders">
+      <i class="fa-solid fa-box-open text-lg"></i>
+      <span class="text-[10px] font-extrabold">Deliveries</span>
+    </button>
+    <button onclick="switchTab('earnings')" class="nav-btn flex flex-col items-center gap-1 text-slate-400 hover:text-orange-400 transition" id="navBtn-earnings">
+      <i class="fa-solid fa-wallet text-lg"></i>
+      <span class="text-[10px] font-extrabold">COD Summary</span>
+    </button>
+    <button onclick="switchTab('profile')" class="nav-btn flex flex-col items-center gap-1 text-slate-400 hover:text-orange-400 transition" id="navBtn-profile">
+      <i class="fa-solid fa-user-gear text-lg"></i>
+      <span class="text-[10px] font-extrabold">My Info</span>
+    </button>
+  </nav>
+  <!-- ================= FIREBASE & APP LOGIC ================= -->
+  <script>
+    // --- 1. FIREBASE CONFIGURATION ---
+    const firebaseConfig = {
+  apiKey: "AIzaSyAOxCuCZUMtrU4RN4eW5SrUZ5FvIbOh5PI",
+  authDomain: "khana-khazana-279b1.firebaseapp.com",
+  databaseURL: "https://khana-khazana-279b1-default-rtdb.firebaseio.com",
+  projectId: "khana-khazana-279b1",
+  storageBucket: "khana-khazana-279b1.firebasestorage.app",
+  messagingSenderId: "580734751511",
+  appId: "1:580734751511:web:135d0f30ec5dddca8c5d52"
+};
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+
+    const auth = firebase.auth();
+    const db = firebase.database();
+
+    // App State
+    let currentRider = null;
+    let riderData = null;
+    let assignedOrders = {};
+    let cachedRestaurants = {};
+    const seenAssignedOrderIds = new Set();
+    function showOrderAlert(title, body) {
+      let toast = document.getElementById("jfOrderAlertToast");
+      if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "jfOrderAlertToast";
+        toast.style.cssText = "position:fixed;right:12px;top:78px;z-index:9999;max-width:320px;background:#f8fafc;color:#0f172a;padding:14px 16px;border-radius:14px;box-shadow:0 12px 30px #0005;font:600 13px sans-serif";
+        document.body.appendChild(toast);
+      }
+      toast.textContent = title + " — " + body;
+      toast.style.display = "block";
+      clearTimeout(window.jfOrderToastTimer);
+      window.jfOrderToastTimer = setTimeout(() => { toast.style.display = "none"; }, 7000);
+      if ("Notification" in window && Notification.permission === "granted") {
+        try { new Notification(title, { body, tag: "jashpur-foodies-delivery" }); } catch (e) { console.warn(e); }
+      }
+      try { if (navigator.vibrate) navigator.vibrate([250, 100, 250]); } catch (e) {}
+    }
+    async function enableOrderAlerts() {
+      if (!("Notification" in window)) {
+        alert("This browser does not support notifications. Keep the rider panel open to see in-app alerts.");
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      if (permission === "granted") {
+        alert("Order notifications enabled on this device. Background notifications require Firebase Cloud Messaging setup.");
+        document.getElementById("enableOrderAlertsBtn").innerHTML = '<i class="fa-solid fa-bell mr-1"></i> Enabled';
+      } else {
+        alert("Notifications were not allowed. In-app alerts still work while this panel is open.");
+      }
+    }
+
+    // --- 2. AUTH FLOW ---
+    auth.onAuthStateChanged((user) => {
+      const authContainer = document.getElementById("authContainer");
+      if (user) {
+        currentRider = user;
+        authContainer.classList.add("hidden");
+        listenToRiderProfile(user.uid);
+        initOrdersListener(user.uid);
+      } else {
+        currentRider = null;
+        riderData = null;
+        authContainer.classList.remove("hidden");
+      }
+    });
+
+    function toggleAuthTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById("tabBtnLogin").className = isLogin 
+        ? "flex-1 py-2.5 rounded-lg bg-orange-600 shadow text-white transition" 
+        : "flex-1 py-2.5 rounded-lg text-slate-400 hover:text-white transition";
+      document.getElementById("tabBtnSignup").className = !isLogin 
+        ? "flex-1 py-2.5 rounded-lg bg-orange-600 shadow text-white transition" 
+        : "flex-1 py-2.5 rounded-lg text-slate-400 hover:text-white transition";
+        
+      document.getElementById("riderLoginForm").classList.toggle("hidden", !isLogin);
+      document.getElementById("riderSignupForm").classList.toggle("hidden", isLogin);
+      document.getElementById("authAlert").classList.add("hidden");
+    }
+
+    // Login Form Submit
+    document.getElementById("riderLoginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const pass = document.getElementById("loginPassword").value.trim();
+      const alertBox = document.getElementById("authAlert");
+
+      alertBox.classList.add("hidden");
+      auth.signInWithEmailAndPassword(email, pass)
+        .catch(err => {
+          document.getElementById("authAlertMsg").innerText = err.message;
+          alertBox.classList.remove("hidden");
+        });
+    });
+
+    // Sign Up Form Submit -> writes /deliveryPartners/{uid} with approved: false
+    document.getElementById("riderSignupForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim();
+      const phone = document.getElementById("regPhone").value.trim();
+      const vehicle = document.getElementById("regVehicle").value.trim();
+       const password = document.getElementById("regPassword").value.trim();
+      const alertBox = document.getElementById("authAlert");
+
+      alertBox.classList.add("hidden");
+
+      auth.createUserWithEmailAndPassword(email, password)
+        .then((cred) => {
+          return db.ref(`deliveryPartners/${cred.user.uid}`).set({
+            name: name,
+            email: email,
+            phone: phone,
+            vehicle: vehicle,
+            approved: false, // Must be approved by Admin
+            online: false,
+            createdAt: Date.now()
+          });
+        })
+        .catch(err => {
+          document.getElementById("authAlertMsg").innerText = err.message;
+          alertBox.classList.remove("hidden");
+        });
+    });
+    function handleRiderLogout() {
+      if (confirm("End shift and sign out?")) {
+        if (currentRider) {
+          db.ref(`deliveryPartners/${currentRider.uid}`).update({ online: false })
+            .finally(() => auth.signOut());
+        } else {
+          auth.signOut();
+        }
+      }
+    }
+
+    // --- 3. PROFILE & ONLINE STATUS MANAGEMENT ---
+    function listenToRiderProfile(uid) {
+      db.ref(`deliveryPartners/${uid}`).on("value", (snap) => {
+        riderData = snap.val() || {};
+        
+        // Header info
+        document.getElementById("topRiderName").innerText = riderData.name || "Delivery Partner";
+        
+        // Approval Status
+        const badge = document.getElementById("approvalBadge");
+        const warning = document.getElementById("unapprovedWarning");
+        if (riderData.approved === true) {
+          badge.className = "text-[10px] font-bold text-emerald-400 mt-1 flex items-center gap-1";
+          badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Approved Rider`;
+          warning.classList.add("hidden");
+        } else {
+          badge.className = "text-[10px] font-bold text-amber-400 mt-1 flex items-center gap-1";
+          badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Pending Approval`;
+          warning.classList.remove("hidden");
+        }
+
+        // Online Switch
+        const toggle = document.getElementById("toggleOnline");
+        const label = document.getElementById("onlineStatusLabel");
+        toggle.checked = !!riderData.online;
+        if (riderData.online) {
+          label.innerText = "ONLINE";
+          label.className = "text-xs font-black text-emerald-400";
+        } else {
+          label.innerText = "OFFLINE";
+          label.className = "text-xs font-bold text-slate-400";
+        }
+         // Profile Form Inputs
+        document.getElementById("profileEmail").value = currentRider.email || "";
+        document.getElementById("profileName").value = riderData.name || "";
+        document.getElementById("profilePhone").value = riderData.phone || "";
+        document.getElementById("profileVehicle").value = riderData.vehicle || "";
+      });
+    }
+
+    function toggleOnlineStatus(isOnline) {
+      if (!currentRider) return;
+      if (!riderData?.approved && isOnline) {
+        alert("You cannot go online until your account is approved by the Admin.");
+        document.getElementById("toggleOnline").checked = false;
+        return;
+      }
+
+      db.ref(`deliveryPartners/${currentRider.uid}`).update({
+        online: isOnline,
+        updatedAt: Date.now()
+      });
+    }
+
+    // Save profile changes
+    document.getElementById("riderProfileForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!currentRider) return;
+
+      const name = document.getElementById("profileName").value.trim();
+      const phone = document.getElementById("profilePhone").value.trim();
+      const vehicle = document.getElementById("profileVehicle").value.trim();
+
+      db.ref(`deliveryPartners/${currentRider.uid}`).update({
+        name, phone, vehicle, updatedAt: Date.now()
+      }).then(() => alert("Profile updated successfully!"))
+        .catch(err => alert("Error: " + err.message));
+    });
+    // --- 4. ASSIGNED ORDERS & LIVE FEED ---
+    function initOrdersListener(uid) {
+      // Pre-cache restaurants for pickup details
+      db.ref("restaurants").on("value", (snap) => {
+        cachedRestaurants = snap.val() || {};
+        renderOrders();
+      });
+
+      // Listen for orders assigned to this rider
+      db.ref("orders").orderByChild("deliveryUid").equalTo(uid).on("value", (snap) => {
+        assignedOrders = snap.val() || {};
+        renderOrders();
+      });
+      // Notify when a new order is assigned to this rider.
+      const assignedQuery = db.ref("orders").orderByChild("deliveryUid").equalTo(uid);
+      assignedQuery.once("value").then((snap) => {
+        Object.keys(snap.val() || {}).forEach(id => seenAssignedOrderIds.add(id));
+        assignedQuery.on("child_added", (orderSnap) => {
+          const orderId = orderSnap.key;
+          const order = orderSnap.val() || {};
+          if (seenAssignedOrderIds.has(orderId)) return;
+          seenAssignedOrderIds.add(orderId);
+          if (!["DELIVERED", "CANCELLED"].includes(String(order.status || "").toUpperCase())) {
+            showOrderAlert("New delivery assigned", `Order #${orderId.slice(0, 8)} • ₹${Number(order.totalAmount || 0)} • Open your rider panel`);
+          }
+        });
+      }).catch(err => console.warn("Assigned-order alert listener:", err));
+    }
+
+    function loadAssignedOrders() {
+      if (currentRider) initOrdersListener(currentRider.uid);
+    }
+
+    function renderOrders() {
+      const feed = document.getElementById("ordersFeed");
+      const completedFeed = document.getElementById("completedOrdersFeed");
+      const list = Object.entries(assignedOrders).sort((a,b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+
+      const activeList = list.filter(([_, o]) => o.status !== "DELIVERED" && o.status !== "CANCELLED");
+      const completedList = list.filter(([_, o]) => o.status === "DELIVERED");
+
+      // Update counters
+      document.getElementById("statActiveCount").innerText = activeList.length;
+      document.getElementById("ordersCountBadge").innerText = activeList.length;
+
+      let totalCod = 0;
+      completedList.forEach(([_, o]) => totalCod += Number(o.totalAmount || 0));
+      document.getElementById("statCodInHand").innerText = `₹${totalCod.toLocaleString()}`;
+      document.getElementById("totalCodCollectedDisplay").innerText = `₹${totalCod.toLocaleString()}`;
+      document.getElementById("totalDeliveredOrdersDisplay").innerText = `${completedList.length} Orders`;
+       // 1. Render Active Orders Feed
+      if (!activeList.length) {
+        feed.innerHTML = `
+          <div class="py-16 text-center text-slate-500 text-xs bg-slate-800/40 rounded-3xl border border-slate-800">
+            <i class="fa-solid fa-motorcycle text-3xl mb-2 text-slate-700"></i>
+            <p>No active deliveries right now.<br>New deliveries assigned to you will show here live.</p>
+          </div>
+        `;
+      } else {
+        feed.innerHTML = activeList.map(([orderId, o]) => {
+          const rest = cachedRestaurants[o.restaurantId] || {};
+          const itemsSummary = (o.items || []).map(i => `${i.name} (x${i.quantity || 1})`).join(", ");
+
+          return `
+            <div class="bg-slate-800/90 rounded-3xl p-5 border border-slate-700/80 shadow-2xl space-y-4">
+              
+              <!-- Card Header -->
+              <div class="flex items-start justify-between border-b border-slate-700/60 pb-3">
+                <div>
+                  <span class="font-mono text-xs font-bold text-orange-400">Order #${orderId.substring(0, 8)}</span>
+                  <span class="block text-[10px] text-slate-400 mt-0.5">${new Date(o.createdAt || Date.now()).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                </div>
+                 <!-- CASH ON DELIVERY HIGHLIGHT -->
+                <div class="text-right">
+                  <span class="text-xs font-extrabold text-amber-400 block uppercase tracking-wider">Collect Cash (COD)</span>
+                  <span class="text-2xl font-black text-white">₹${o.totalAmount}</span>
+                </div>
+              </div>
+
+              <!-- Pickup & Drop Locations -->
+              <div class="space-y-3 text-xs">
+                
+                <!-- Pickup (Restaurant) -->
+                <div class="flex items-start gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-700/40">
+                  <div class="w-7 h-7 rounded-lg bg-orange-600/20 text-orange-400 flex items-center justify-center shrink-0 mt-0.5 font-bold">
+                    <i class="fa-solid fa-store"></i>
+                  </div>
+                  <div class="flex-1 overflow-hidden">
+                    <div class="flex items-center justify-between">
+                      <h5 class="font-extrabold text-white truncate">${escapeHtml(rest.name || 'Restaurant Partner')}</h5>
+                      <span class="text-[10px] text-orange-400 uppercase font-black">Pickup</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 line-clamp-1 mt-0.5">${escapeHtml(rest.address || 'Address on record')}</p>
+                  </div>
+                </div>
+
+                <!-- Drop (Customer) -->
+                <div class="flex items-start gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-700/40">
+                  <div class="w-7 h-7 rounded-lg bg-emerald-600/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 font-bold">
+                  <i class="fa-solid fa-location-dot"></i>
+                  </div>
+                  <div class="flex-1 overflow-hidden">
+                    <div class="flex items-center justify-between">
+                      <h5 class="font-extrabold text-white">Customer Drop</h5>
+                      ${o.phone ? `
+                        <a href="tel:${escapeHtml(o.phone)}" class="px-2.5 py-1 bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600 hover:text-white rounded-lg text-[10px] font-bold flex items-center gap-1 transition">
+                          <i class="fa-solid fa-phone"></i> Call
+                        </a>
+                      ` : ''}
+                    </div>
+                    <p class="text-[11px] text-slate-300 font-medium mt-0.5">${escapeHtml(o.address || 'No address provided')}</p>
+                    <p class="text-[10px] text-slate-500 font-mono mt-1">Contact: ${escapeHtml(o.phone || 'N/A')}</p>
+                    <p class="text-[10px] text-orange-300 font-bold mt-1">Restaurant to customer: ${Number.isFinite(Number(o.deliveryDistanceKm)) ? Number(o.deliveryDistanceKm).toFixed(1) + ' km' : 'Distance not available'} ${o.deliveryDistanceSource === 'OSRM_ROAD_ROUTE' ? '(road route)' : '(estimate)'}</p>
+                    ${o.locationLink ? `<a href="${escapeHtml(o.locationLink)}" target="_blank" rel="noopener" class="inline-block text-[10px] text-emerald-300 underline mt-1">Open customer location in Maps</a>` : ''}
+                  </div>
+                </div>
+
+                <!-- Items Preview -->
+                <div class="text-[11px] text-slate-400 truncate">
+                  <span class="font-bold text-slate-300">Items:</span> ${escapeHtml(itemsSummary)}
+                </div>
+                
+              </div>
+
+              <!-- MANUAL LOCATION LINK INPUT -->
+              <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800 space-y-2">
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <i class="fa-solid fa-location-crosshairs text-orange-400 mr-1"></i> Send Manual Location Link to Customer
+                </label>
+                <div class="flex gap-2">
+                  <input type="url" id="locLink-${orderId}" placeholder="Paste Google Maps URL..." value="${escapeHtml(o.locationLink || '')}"
+                    class="flex-1 px-3 py-2 bg-slate-900 rounded-xl border border-slate-700 text-xs text-white focus:outline-none focus:ring-1 focus:ring-orange-500" />
+                  <button onclick="updateLocationLink('${orderId}')" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition border border-slate-700 shrink-0">
+                    Send Link
+                  </button>
+                </div>
+              </div>
+
+              <!-- BIG ACTION WORKFLOW BUTTONS -->
+              <div class="pt-1">
+                ${renderStatusActionButtons(orderId, o.status, o.totalAmount)}
+              </div>
+
+            </div>
+          `;
+        }).join('');
+      }
+      
+      // 2. Render Completed History
+      if (!completedList.length) {
+        completedFeed.innerHTML = `<p class="text-center py-6 text-xs text-slate-500">No completed deliveries yet.</p>`;
+      } else {
+        completedFeed.innerHTML = completedList.map(([id, o]) => `
+          <div class="p-3 bg-slate-800/60 rounded-2xl border border-slate-800 flex items-center justify-between text-xs">
+            <div>
+              <span class="font-mono font-bold text-white">#${id.substring(0, 8)}</span>
+              <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(o.address || 'Address')}</p>
+            </div>
+            <div class="text-right">
+              <span class="font-extrabold text-emerald-400">₹${o.totalAmount} (COD)</span>
+              <span class="block text-[9px] text-emerald-500 font-bold uppercase">Delivered</span>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // Status action rendering: rider can pick up only after kitchen marks READY_FOR_PICKUP.
+    function renderStatusActionButtons(orderId, currentStatus, totalAmount) {
+      if (currentStatus === "READY_FOR_PICKUP") {
+        return `
+          <button onclick="advanceOrderStatus('${orderId}', 'PICKED_UP')" class="w-full py-3.5 bg-orange-600 hover:bg-orange-500 text-white font-black text-sm rounded-2xl shadow-lg shadow-orange-600/30 transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-box text-sm"></i>
+            <span>Confirm Food Picked Up</span>
+          </button>
+        `;
+      } else if (["PLACED", "ACCEPTED", "PREPARING"].includes(currentStatus)) {
+        return `<div class="p-3 text-center text-xs text-amber-300 bg-amber-950/40 border border-amber-800 rounded-xl">Waiting for restaurant to prepare the order.</div>`;
+      } else if (currentStatus === "PICKED_UP") {
+        return `
+        <button onclick="advanceOrderStatus('${orderId}', 'OUT_FOR_DELIVERY')" class="w-full py-3.5 bg-amber-600 hover:bg-amber-500 text-white font-black text-sm rounded-2xl shadow-lg shadow-amber-600/30 transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-route text-sm"></i>
+            <span>Start Route (Out for Delivery)</span>
+          </button>
+        `;
+      } else if (currentStatus === "OUT_FOR_DELIVERY") {
+        return `
+          <button onclick="confirmCashDelivered('${orderId}', ${totalAmount})" class="w-full py-4 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm rounded-2xl shadow-lg shadow-emerald-600/30 transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-money-bill-wave text-base"></i>
+            <span>Collected ₹${totalAmount} COD & Delivered</span>
+          </button>
+        `;
+      }
+      return `<div class="p-2 text-center text-xs text-slate-400 font-bold">Status: ${currentStatus}</div>`;
+    }
+
+    // Advance order status in Firebase
+    function advanceOrderStatus(orderId, newStatus) {
+      db.ref(`orders/${orderId}`).update({
+        status: newStatus,
+        updatedAt: Date.now()
+      }).catch(err => alert("Error: " + err.message));
+    }
+
+    // Cash collected & marked delivered
+    function confirmCashDelivered(orderId, amt) {
+      const confirmed = confirm(`Confirm that you have reached the customer, collected ₹${amt} Cash On Delivery, and handed over the food?`);
+      if (confirmed) {
+        db.ref(`orders/${orderId}`).update({
+          status: "DELIVERED",
+          deliveredAt: Date.now(),
+          updatedAt: Date.now()
+        }).then(() => alert(`Order completed! ₹${amt} COD added to your shift collection.`))
+          .catch(err => alert("Error: " + err.message));
+      }
+    }
+     // Manual location link update
+    function updateLocationLink(orderId) {
+      const input = document.getElementById(`locLink-${orderId}`);
+      const link = input ? input.value.trim() : '';
+
+      if (!link) {
+        alert("Please paste a location link (e.g. Google Maps live share URL).");
+        return;
+      }
+
+      db.ref(`orders/${orderId}`).update({
+        locationLink: link,
+        updatedAt: Date.now()
+      }).then(() => alert("Live location link sent to the customer!"))
+        .catch(err => alert("Error updating location: " + err.message));
+    }
+
+    // --- 5. TAB SWITCHING ---
+    function switchTab(view) {
+      document.getElementById("viewOrders").classList.add("hidden");
+      document.getElementById("viewEarnings").classList.add("hidden");
+      document.getElementById("viewProfile").classList.add("hidden");
+      
+       if (view === 'orders') document.getElementById("viewOrders").classList.remove("hidden");
+      if (view === 'earnings') document.getElementById("viewEarnings").classList.remove("hidden");
+      if (view === 'profile') document.getElementById("viewProfile").classList.remove("hidden");
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.remove("text-orange-500");
+        btn.classList.add("text-slate-400");
+      });
+      const activeBtn = document.getElementById(`navBtn-${view}`);
+      if (activeBtn) {
+        activeBtn.classList.remove("text-slate-400");
+        activeBtn.classList.add("text-orange-500");
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Utility escape
+    function escapeHtml(string) {
+      if (!string) return '';
+      return String(string)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
