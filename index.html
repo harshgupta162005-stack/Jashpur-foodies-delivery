@@ -448,19 +448,53 @@
       });
     }
 
-    // Save profile changes
-    document.getElementById("riderProfileForm").addEventListener("submit", (e) => {
+    // Save profile changes (writes only to the signed-in rider's own Firebase record)
+    document.getElementById("riderProfileForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!currentRider) return;
+
+      const user = auth.currentUser;
+      if (!user || !currentRider || user.uid !== currentRider.uid) {
+        alert("Your rider session has expired. Please log in again and retry.");
+        return;
+      }
 
       const name = document.getElementById("profileName").value.trim();
       const phone = document.getElementById("profilePhone").value.trim();
       const vehicle = document.getElementById("profileVehicle").value.trim();
 
-      db.ref(`deliveryPartners/${currentRider.uid}`).update({
-        name, phone, vehicle, updatedAt: Date.now()
-      }).then(() => alert("Profile updated successfully!"))
-        .catch(err => alert("Error: " + err.message));
+      if (!name || !phone || !vehicle) {
+        alert("Please fill in Rider Name, Phone Number, and Vehicle Details.");
+        return;
+      }
+
+      const saveBtn = document.querySelector("#riderProfileForm button[type='submit']");
+      const originalText = saveBtn ? saveBtn.innerText : "";
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerText = "Saving...";
+      }
+
+      try {
+        await db.ref("deliveryPartners/" + user.uid).update({
+          name: name,
+          phone: phone,
+          vehicle: vehicle,
+          updatedAt: firebase.database.ServerValue.TIMESTAMP
+        });
+        alert("Profile updated successfully!");
+      } catch (err) {
+        console.error("Rider profile update failed:", err);
+        if (err && (err.code === "PERMISSION_DENIED" || /permission denied/i.test(err.message || ""))) {
+          alert("Firebase Permission Denied. Your app code is targeting your own rider record, but Firebase Realtime Database Rules are blocking this update. In Firebase Console > Realtime Database > Rules, allow an authenticated rider to write only to deliveryPartners/{their UID}. Do not make the database public.");
+        } else {
+          alert("Could not save profile: " + (err.message || "Unknown error"));
+        }
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.innerText = originalText || "Save Profile Updates";
+        }
+      }
     });
     // --- 4. ASSIGNED ORDERS & LIVE FEED ---
     function initOrdersListener(uid) {
